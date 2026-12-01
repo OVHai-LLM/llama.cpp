@@ -1135,6 +1135,25 @@ void ggml_metal_fusion_add_alloc_deps(
         if (best) {
             ggml_metal_fusion_add_pattern_alloc_deps(user_data, add_alloc_dep, gf, best, i);
             i += best_raw - 1;
+            continue;
+        }
+
+        // GEODESIC -> OLALA_MOE [-> GEODESIC] is fused in the op (see ggml_metal_op_geodesic), not in the table
+        // the MoE kernel reads the inputs of the first GEODESIC, keep them out of the MoE workspace
+        ggml_tensor * geo = gf->nodes[i];
+        if (geo->op == GGML_OP_GEODESIC && i + 1 < gf->n_nodes) {
+            ggml_tensor * moe = gf->nodes[i + 1];
+            if (moe->op == GGML_OP_OLALA_MOE && moe->src[0] == geo) {
+                ggml_tensor * until = moe;
+                if (i + 2 < gf->n_nodes && gf->nodes[i + 2]->op == GGML_OP_GEODESIC && gf->nodes[i + 2]->src[1] == moe) {
+                    until = gf->nodes[i + 2];
+                }
+                for (int s = 0; s < GGML_MAX_SRC; ++s) {
+                    if (geo->src[s]) {
+                        add_alloc_dep(user_data, geo->src[s], until);
+                    }
+                }
+            }
         }
     }
 }
