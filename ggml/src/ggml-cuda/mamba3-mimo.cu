@@ -373,7 +373,8 @@ static __global__ void mamba3_mimo_chunk_scan_cuda(const m3_params P) {
 template <m3_mode mode, int RT>
 static void m3_launch_r(const m3_params & P, dim3 grid, size_t smem_ops, size_t smem_state, bool in_smem, cudaStream_t stream) {
     if (in_smem) {
-        CUDA_SET_SHARED_MEMORY_LIMIT((mamba3_mimo_scan_cuda<mode, true, RT>), smem_ops + smem_state);
+        // the limit is raised once per device: use the maximum, the size depends on the shape
+        CUDA_SET_SHARED_MEMORY_LIMIT((mamba3_mimo_scan_cuda<mode, true, RT>), ggml_cuda_info().devices[ggml_cuda_get_device()].smpbo);
         mamba3_mimo_scan_cuda<mode, true, RT><<<grid, M3_NTHREADS, smem_ops + smem_state, stream>>>(P);
     } else {
         mamba3_mimo_scan_cuda<mode, false, RT><<<grid, M3_NTHREADS, smem_ops, stream>>>(P);
@@ -461,7 +462,7 @@ void ggml_cuda_op_mamba3_mimo(ggml_backend_cuda_context & ctx, ggml_tensor * dst
     const dim3 grid_chunks(P.n_chunks, P.H, P.n_seqs);
     m3_launch<M3_PHASE1>(P, grid_chunks, smem_ops, smem_state, in_smem, stream);
     if (smem_state <= smem_max) {
-        CUDA_SET_SHARED_MEMORY_LIMIT((mamba3_mimo_chunk_scan_cuda<true>), smem_state);
+        CUDA_SET_SHARED_MEMORY_LIMIT((mamba3_mimo_chunk_scan_cuda<true>), smem_max);
         mamba3_mimo_chunk_scan_cuda<true><<<dim3(P.H, P.n_seqs), M3_NTHREADS, smem_state, stream>>>(P);
     } else {
         mamba3_mimo_chunk_scan_cuda<false><<<dim3(P.H, P.n_seqs), M3_NTHREADS, 0, stream>>>(P);

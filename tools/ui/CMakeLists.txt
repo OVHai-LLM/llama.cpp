@@ -3,7 +3,7 @@ set(TARGET llama-ui)
 set(LLAMA_UI_HF_BUCKET "ggml-org/llama-ui" CACHE STRING "Hugging Face bucket name for prebuilt UI assets")
 set(LLAMA_UI_GZIP      ON                  CACHE BOOL   "Apply gzip compress to assets to save bandwidth")
 # the build number of this fork does not match an upstream bucket version: use the upstream build tools/ui comes from (update it on upstream merges)
-set(LLAMA_UI_HF_VERSION "b11368"           CACHE STRING "Hugging Face bucket version of the prebuilt UI assets")
+set(LLAMA_UI_HF_VERSION "b12359"           CACHE STRING "Hugging Face bucket version of the prebuilt UI assets")
 
 # Backward compat: forward old var to new one
 if(DEFINED LLAMA_BUILD_WEBUI)
