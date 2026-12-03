@@ -11,6 +11,7 @@ Background, measurements and debug switches: [olala.md](olala.md).
 | CPU ARM64 (Linux, macOS without Metal) | q5_k_m | compiles; not benchmarked |
 | Mac, Metal | **bf16** | validated (M5 Pro 24 GB, macOS 26.4): pp512 ≈ 2070 t/s, tg128 ≈ 70 t/s |
 | NVIDIA, CUDA | **bf16** | validated (H100) |
+| AMD, HIP / ROCm | bf16 | [community validated on gfx1201](https://github.com/maccappuccino/olala-amd) |
 
 Quantized weights on GPUs (CUDA, Metal) can produce NaN/garbage: Olala's outlier
 activations overflow the fp16 activation scales those backends use. Use bf16 there.
@@ -238,6 +239,31 @@ Requirements: CUDA toolkit ≥ 12, a GPU with ≥ 16 GB (bf16 weights 12.7 GiB +
 ```sh
 cmake -B build-cuda -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build-cuda -j 16
+
+## 2d. AMD (HIP / ROCm)
+
+An independent community maintained native HIP and ROCm
+port is available:
+
+[OLALA AMD Community ROCm Native Port](https://github.com/maccappuccino/olala-amd)
+
+The current experimental release has been validated
+on Linux with AMD RDNA4 gfx1201, ROCm 7.1.0 and
+Olala v1.0 mini 7A1B BF16 GGUF weights.
+
+Reference community measurements:
+
+- pp512: 6575.88 tokens/s
+- tg128: 86.56 tokens/s
+- 972 successful backend numerical tests
+- Reproducible clean build and deterministic generation
+
+See the community repository for build instructions,
+runtime profiles, benchmarks and known limitations.
+
+Other AMD architectures require further validation.
+This port is maintained independently of OVH.
+
 # several toolkits installed? pin them:
 #   -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.x/bin/nvcc -DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++-12
 ```
